@@ -6,7 +6,7 @@
     <title>Robot Grid Algorithm Simulator</title>
     <!-- Tailwind CSS CDN for responsive, modern styling -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Google Font: Inter & JetBrains Mono for code -->
+    <!-- Google Fonts: Inter & JetBrains Mono -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
     <style>
         body {
@@ -19,7 +19,7 @@
             font-family: 'JetBrains Mono', monospace;
         }
 
-        /* 12x12 Grid Layout (10x10 playable + 1-cell border on all sides) */
+        /* 12x12 Grid Layout (10x10 clickable inner grid + 1-cell border on all 4 sides) */
         .sim-grid {
             display: grid;
             grid-template-columns: repeat(12, minmax(0, 1fr));
@@ -90,7 +90,7 @@
             pointer-events: none;
         }
 
-        /* Bump animation when robot hits a wall */
+        /* Wall bump animation when robot attempts to move into a wall */
         @keyframes bumpShake {
             0%, 100% { transform: translate(0, 0); }
             25% { transform: translate(-3px, 0); }
@@ -113,11 +113,11 @@
         }
 
         .code-line.active-line {
-            background-color: rgba(250, 204, 21, 0.22);
+            background-color: rgba(250, 204, 21, 0.24);
             border-left-color: #facc15;
         }
 
-        /* Syntax Highlighting Colors (Dark Code Panel) */
+        /* Syntax Highlighting Colors (High-Contrast Dark Code Panel) */
         .tok-keyword { color: #c084fc; font-weight: 600; }
         .tok-cond    { color: #38bdf8; }
         .tok-func    { color: #4ade80; }
@@ -127,8 +127,8 @@
 <body class="min-h-screen py-6 px-4 sm:px-6 lg:px-8">
 
     <div class="max-w-6xl mx-auto">
-        <!-- Header -->
-        <header class="mb-6 text-center sm:text-left flex flex-col sm:flex-row sm:items-end sm:justify-between gap-2">
+        <!-- Header & Legend -->
+        <header class="mb-6 text-center sm:text-left flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
             <div>
                 <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">
                     Robot Grid Algorithm Simulator
@@ -137,8 +137,7 @@
                     Click inner squares to cycle: Blank &rarr; Wall &rarr; Goal &rarr; Robot &rarr; Blank
                 </p>
             </div>
-            <!-- Legend -->
-            <div class="flex flex-wrap items-center justify-center sm:justify-end gap-3 text-xs font-medium text-slate-700 bg-white px-3 py-2 rounded-xl border border-slate-200 shadow-sm">
+            <div class="flex flex-wrap items-center justify-center sm:justify-end gap-3 text-xs font-medium text-slate-700 bg-white px-3.5 py-2 rounded-xl border border-slate-200 shadow-sm">
                 <div class="flex items-center gap-1.5">
                     <span class="w-4 h-4 rounded bg-white border border-slate-300 inline-block"></span> Blank
                 </div>
@@ -159,7 +158,7 @@
         </header>
 
         <!-- Celebratory Goal Reached Banner (Hidden by default) -->
-        <div id="goal-banner" class="hidden mb-6 bg-emerald-50 border-2 border-emerald-400 text-emerald-900 px-5 py-3.5 rounded-2xl shadow-sm flex items-center justify-between gap-4">
+        <div id="goal-banner" class="hidden mb-6 bg-emerald-50 border-2 border-emerald-400 text-emerald-900 px-5 py-3.5 rounded-2xl shadow-sm flex flex-col sm:flex-row items-center justify-between gap-4">
             <div class="flex items-center gap-3">
                 <span class="text-2xl" aria-hidden="true">🎉</span>
                 <div>
@@ -167,7 +166,7 @@
                     <p id="goal-banner-detail" class="text-sm text-emerald-800">The robot successfully reached the yellow goal square.</p>
                 </div>
             </div>
-            <button id="btn-banner-reset" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold rounded-xl transition shadow-sm cursor-pointer">
+            <button id="btn-banner-reset" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold rounded-xl transition shadow-sm cursor-pointer shrink-0">
                 Reset Simulation
             </button>
         </div>
@@ -177,18 +176,18 @@
 
             <!-- LEFT COLUMN: Grid & Map Controls -->
             <section class="lg:col-span-7 bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6">
-                <!-- Validation Status Box -->
-                <div id="validation-box" class="mb-4 px-4 py-3 rounded-xl border text-sm font-medium flex items-center justify-between gap-3 transition-colors">
+                <!-- Live Map Validation Status -->
+                <div id="validation-box" class="mb-4 px-4 py-3 rounded-xl border text-sm font-medium flex flex-wrap items-center justify-between gap-2 transition-colors">
                     <div class="flex items-center gap-2.5">
                         <span id="validation-icon" class="text-lg"></span>
                         <span id="validation-text">Checking map...</span>
                     </div>
-                    <span id="validation-counts" class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-white/70"></span>
+                    <span id="validation-counts" class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-white/80"></span>
                 </div>
 
                 <!-- 12x12 Grid Container -->
                 <div id="grid-container" class="sim-grid" role="grid" aria-label="Robot simulation grid">
-                    <!-- Cells generated dynamically via JS -->
+                    <!-- Cells rendered dynamically via JavaScript -->
                 </div>
 
                 <!-- Map Controls Row -->
@@ -235,7 +234,7 @@
                 <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6">
                     <h2 class="text-base font-bold text-slate-900 mb-3">Simulation Controls</h2>
 
-                    <!-- Primary Playback Buttons -->
+                    <!-- Playback Buttons -->
                     <div class="grid grid-cols-3 gap-2.5 mb-4">
                         <button id="btn-run-pause" class="px-3 py-2.5 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-45 disabled:cursor-not-allowed text-white text-sm font-semibold rounded-xl transition shadow-sm cursor-pointer">
                             ▶ Run
@@ -286,7 +285,7 @@
             // =========================================================================
             // 1. CONSTANTS & STATE
             // =========================================================================
-            const GRID_SIZE = 12; // 10x10 inner grid + 1-cell border on all 4 sides
+            const GRID_SIZE = 12; // 10x10 inner grid + 1-cell border wall on all 4 sides
 
             // Cell types
             const CELL_BORDER_WALL = 'BORDER_WALL';
@@ -303,7 +302,7 @@
                 { name: 'Left',  dr:  0, dc: -1, deg: 270 }
             ];
 
-            // Grid data: 12x12 array of { type, dir (0-3 if robot), visualDeg (cumulative for smooth CSS rotation) }
+            // Grid data: 12x12 array of cell objects
             let grid = [];
 
             // Simulation state
@@ -317,10 +316,11 @@
             // Saved initial robot state for Reset Simulation
             let initialRobotState = null; // { r, c, dir }
 
-            // Current algorithm AST and rendered line metadata
+            // Current generated algorithm object
             let currentAlgo = null;
-            // Execution state machine pointer
-            // Phases: 'LOOP_CHECK' -> 'EVAL_IF' -> 'EXEC_BRANCH' -> 'EXEC_AFTER' -> back to 'LOOP_CHECK'
+
+            // Step-by-step execution pointer
+            // Phases: 'LOOP_CHECK' -> 'EVAL_IF' -> 'EXEC_BRANCH' -> 'EXEC_AFTER' -> 'LOOP_CHECK'
             let execState = {
                 phase: 'LOOP_CHECK',
                 branch: null,      // 'if' or 'else'
@@ -366,11 +366,12 @@
                 for (let r = 0; r < GRID_SIZE; r++) {
                     const row = [];
                     for (let c = 0; c < GRID_SIZE; c++) {
-                        if (isBorderCell(r, c)) {
-                            row.push({ type: CELL_BORDER_WALL, dir: 0, visualDeg: 0 });
-                        } else {
-                            row.push({ type: CELL_BLANK, dir: 0, visualDeg: 0 });
-                        }
+                        row.push({
+                            type: isBorderCell(r, c) ? CELL_BORDER_WALL : CELL_BLANK,
+                            dir: 0,
+                            visualDeg: 0,
+                            onGoal: false
+                        });
                     }
                     grid.push(row);
                 }
@@ -402,19 +403,11 @@
                             else if (cell.type === CELL_WALL) div.classList.add('cell-wall');
                             else if (cell.type === CELL_GOAL) div.classList.add('cell-goal');
                             else if (cell.type === CELL_ROBOT) {
-                                div.classList.add('cell-blank');
-                                // If the robot is currently sitting on the goal, show yellow background
-                                if (cell.onGoal) {
-                                    div.classList.remove('cell-blank');
-                                    div.classList.add('cell-goal');
-                                }
+                                div.classList.add(cell.onGoal ? 'cell-goal' : 'cell-blank');
                                 div.innerHTML = createRobotSVG(cell.visualDeg);
                             }
 
-                            if (isRunning) {
-                                div.classList.add('grid-locked');
-                            }
-
+                            if (isRunning) div.classList.add('grid-locked');
                             div.addEventListener('click', () => handleCellClick(r, c));
                         }
 
@@ -424,14 +417,14 @@
                 updateValidationAndControls();
             }
 
-            // Update a single cell's DOM without rebuilding the entire grid (keeps animations smooth)
+            // Update a single cell's DOM in place so CSS transitions stay smooth
             function updateCellDOM(r, c) {
                 const div = document.getElementById(`cell-${r}-${c}`);
                 if (!div) return;
                 const cell = grid[r][c];
 
                 div.className = 'grid-cell';
-                if (isRunning) div.classList.add('grid-locked');
+                if (isRunning && !isBorderCell(r, c)) div.classList.add('grid-locked');
 
                 if (cell.type === CELL_BORDER_WALL) {
                     div.classList.add('cell-border-wall');
@@ -459,7 +452,6 @@
             function handleCellClick(r, c) {
                 if (isRunning) return;
 
-                // If a simulation had been started/paused, editing the map resets the simulation state
                 if (hasStarted) {
                     clearSimulationProgressOnly();
                 }
@@ -489,8 +481,8 @@
             // 4. MAP VALIDATION & MAP ACTIONS
             // =========================================================================
             function getMapStats() {
-                let robots = [];
-                let goals = [];
+                const robots = [];
+                const goals = [];
                 for (let r = 1; r < GRID_SIZE - 1; r++) {
                     for (let c = 1; c < GRID_SIZE - 1; c++) {
                         if (grid[r][c].type === CELL_ROBOT) {
@@ -511,19 +503,18 @@
             function updateValidationAndControls() {
                 const { robots, goals, isValid } = getMapStats();
 
-                // Update validation banner
                 if (isValid) {
-                    validationBox.className = 'mb-4 px-4 py-3 rounded-xl border text-sm font-medium flex items-center justify-between gap-3 transition-colors bg-emerald-50 border-emerald-200 text-emerald-800';
+                    validationBox.className = 'mb-4 px-4 py-3 rounded-xl border text-sm font-medium flex flex-wrap items-center justify-between gap-2 transition-colors bg-emerald-50 border-emerald-200 text-emerald-800';
                     validationIcon.textContent = '✅';
                     validationText.textContent = 'Valid Map — Ready to simulate!';
                 } else {
-                    validationBox.className = 'mb-4 px-4 py-3 rounded-xl border text-sm font-medium flex items-center justify-between gap-3 transition-colors bg-rose-50 border-rose-200 text-rose-800';
+                    validationBox.className = 'mb-4 px-4 py-3 rounded-xl border text-sm font-medium flex flex-wrap items-center justify-between gap-2 transition-colors bg-rose-50 border-rose-200 text-rose-800';
                     validationIcon.textContent = '⚠️';
                     validationText.textContent = 'Invalid Map — Need exactly 1 robot and 1 goal.';
                 }
                 validationCounts.textContent = `Robots: ${robots.length} | Goals: ${goals.length}`;
 
-                // Update button disabled states
+                // Disable controls appropriately
                 btnRandomize.disabled    = isRunning;
                 btnClear.disabled        = isRunning;
                 btnGenerateAlgo.disabled = isRunning;
@@ -534,7 +525,6 @@
                 btnStep.disabled     = isRunning || !canRun;
                 btnReset.disabled    = !hasStarted && !goalReached;
 
-                // Update Run/Pause button appearance
                 if (isRunning) {
                     btnRunPause.textContent = '⏸ Pause';
                     btnRunPause.classList.remove('bg-emerald-600', 'hover:bg-emerald-700');
@@ -545,13 +535,10 @@
                     btnRunPause.classList.add('bg-emerald-600', 'hover:bg-emerald-700');
                 }
 
-                // Lock/unlock grid cursor styling
                 for (let r = 1; r < GRID_SIZE - 1; r++) {
                     for (let c = 1; c < GRID_SIZE - 1; c++) {
                         const div = document.getElementById(`cell-${r}-${c}`);
-                        if (div) {
-                            div.classList.toggle('grid-locked', isRunning);
-                        }
+                        if (div) div.classList.toggle('grid-locked', isRunning);
                     }
                 }
             }
@@ -561,7 +548,6 @@
                 clearSimulationProgressOnly();
                 initEmptyGrid();
 
-                // Collect all 100 inner coordinates
                 const coords = [];
                 for (let r = 1; r < GRID_SIZE - 1; r++) {
                     for (let c = 1; c < GRID_SIZE - 1; c++) {
@@ -575,7 +561,7 @@
                     [coords[i], coords[j]] = [coords[j], coords[i]];
                 }
 
-                // Place 1 Robot
+                // Place 1 Robot with random facing direction
                 const robotPos = coords.pop();
                 const randDir = Math.floor(Math.random() * 4);
                 grid[robotPos.r][robotPos.c] = {
@@ -594,8 +580,8 @@
                     onGoal: false
                 };
 
-                // Place ~22% internal walls (22 cells out of 100)
-                const wallCount = 20 + Math.floor(Math.random() * 6); // 20-25 walls
+                // Place 20–25 random internal walls
+                const wallCount = 20 + Math.floor(Math.random() * 6);
                 for (let i = 0; i < wallCount && coords.length > 0; i++) {
                     const pos = coords.pop();
                     grid[pos.r][pos.c].type = CELL_WALL;
@@ -616,49 +602,48 @@
             function turnRobotRightManual() {
                 if (isRunning) return;
                 const { robots } = getMapStats();
-                if (robots.length === 0) return;
+                if (robots.length !== 1) return;
 
                 if (hasStarted) {
                     clearSimulationProgressOnly();
                 }
 
-                robots.forEach(({ r, c }) => {
-                    const cell = grid[r][c];
-                    cell.dir = (cell.dir + 1) % 4;
-                    cell.visualDeg += 90;
-                    updateCellDOM(r, c);
-                });
+                const { r, c } = robots[0];
+                const cell = grid[r][c];
+                cell.dir = (cell.dir + 1) % 4;
+                cell.visualDeg += 90;
+                updateCellDOM(r, c);
 
-                const first = grid[robots[0].r][robots[0].c];
-                setStatus(`Turned robot right (now facing ${DIRS[first.dir].name}).`);
+                setStatus(`Turned robot right (now facing ${DIRS[cell.dir].name}).`);
             }
 
             // =========================================================================
             // 5. RANDOM ALGORITHM GENERATOR
             // =========================================================================
-            function pickRandom(arr) {
-                return arr[Math.floor(Math.random() * arr.length)];
-            }
-
             function generateAlgorithm() {
                 if (isRunning) return;
                 if (hasStarted) {
                     resetSimulation();
                 }
 
-                // 4 equally likely structures (1/4 each)
+                // Exact 25% (1/4) chance for each of the 4 structures:
+                // 0: if (no else, no after)
+                // 1: if-else (no after)
+                // 2: if (no else) + after
+                // 3: if-else + after
                 const structureRoll = Math.floor(Math.random() * 4);
                 const hasElse  = (structureRoll === 1 || structureRoll === 3);
                 const hasAfter = (structureRoll === 2 || structureRoll === 3);
 
-                // Pick 1 of 3 conditionals equally
-                const condition = pickRandom([
+                // Exact 1/3 probability each for the 3 conditionals
+                const conditions = [
                     'canMoveForward',
                     'openSpaceToLeft',
                     'openSpaceToRight'
-                ]);
+                ];
+                const condition = conditions[Math.floor(Math.random() * 3)];
 
-                // Build IF body according to exact rules
+                // Build IF body according to rules
                 const ifBody = [];
                 if (condition === 'canMoveForward') {
                     ifBody.push('moveForward');
@@ -676,28 +661,28 @@
                     const procedures = ['moveForward', 'turnLeft', 'turnRight'];
                     const count = Math.random() < 0.5 ? 1 : 2;
                     for (let i = 0; i < count; i++) {
-                        elseBody.push(pickRandom(procedures));
+                        elseBody.push(procedures[Math.floor(Math.random() * procedures.length)]);
                     }
                 }
 
-                // Build AFTER statement (if present): always moveForward()
+                // Build post-IF statement (if present): always moveForward()
                 let finalHasAfter = hasAfter;
                 let afterStmt = finalHasAfter ? 'moveForward' : null;
 
-                // Final check: guarantee moveForward() appears at least once in the algorithm
+                // Final check: guarantee moveForward() is called at least once somewhere
                 const hasMoveForward =
                     ifBody.includes('moveForward') ||
                     elseBody.includes('moveForward') ||
                     afterStmt === 'moveForward';
 
                 if (!hasMoveForward) {
-                    const placements = ['if', 'after'];
-                    if (hasElse) placements.push('else');
+                    const availableBlocks = ['if', 'after'];
+                    if (hasElse) availableBlocks.push('else');
 
-                    const chosenPlacement = pickRandom(placements);
-                    if (chosenPlacement === 'if') {
+                    const chosenBlock = availableBlocks[Math.floor(Math.random() * availableBlocks.length)];
+                    if (chosenBlock === 'if') {
                         ifBody.push('moveForward');
-                    } else if (chosenPlacement === 'else') {
+                    } else if (chosenBlock === 'else') {
                         elseBody.push('moveForward');
                     } else {
                         finalHasAfter = true;
@@ -724,19 +709,16 @@
                 if (!currentAlgo) return;
 
                 const lines = [];
-                // Line: REPEAT UNTIL (goalReached()) {
                 lines.push({
                     id: 'line-loop',
                     html: `<span class="tok-keyword">REPEAT UNTIL</span> <span class="tok-brace">(</span><span class="tok-cond">goalReached()</span><span class="tok-brace">) {</span>`
                 });
 
-                // Line: if (condition()) {
                 lines.push({
                     id: 'line-if',
                     html: `  <span class="tok-keyword">if</span> <span class="tok-brace">(</span><span class="tok-cond">${currentAlgo.condition}()</span><span class="tok-brace">) {</span>`
                 });
 
-                // IF body lines
                 currentAlgo.ifBody.forEach((proc, idx) => {
                     lines.push({
                         id: `line-if-${idx}`,
@@ -744,7 +726,6 @@
                     });
                 });
 
-                // ELSE block (optional)
                 if (currentAlgo.hasElse) {
                     lines.push({
                         id: 'line-else',
@@ -758,13 +739,11 @@
                     });
                 }
 
-                // Close IF / ELSE
                 lines.push({
                     id: 'line-endif',
                     html: `  <span class="tok-brace">}</span>`
                 });
 
-                // Statement after IF / IF-ELSE (optional)
                 if (currentAlgo.hasAfter) {
                     lines.push({
                         id: 'line-after',
@@ -772,7 +751,6 @@
                     });
                 }
 
-                // Close loop
                 lines.push({
                     id: 'line-endloop',
                     html: `<span class="tok-brace">}</span>`
@@ -809,6 +787,13 @@
                 statusSteps.textContent = String(stepCount);
             }
 
+            function stopTimer() {
+                if (timerId !== null) {
+                    clearInterval(timerId);
+                    timerId = null;
+                }
+            }
+
             function clearSimulationProgressOnly() {
                 stopTimer();
                 isRunning = false;
@@ -820,13 +805,6 @@
                 resetExecPointer();
                 setStatus('Ready');
                 updateValidationAndControls();
-            }
-
-            function stopTimer() {
-                if (timerId !== null) {
-                    clearInterval(timerId);
-                    timerId = null;
-                }
             }
 
             function saveInitialRobotStateIfNeeded() {
@@ -862,11 +840,11 @@
             }
 
             function evaluateCondition(condName, robot) {
-                let checkDir = robot.cell.dir;
+                let checkDir = robot.cell.dir; // Default: canMoveForward (directly ahead)
                 if (condName === 'openSpaceToLeft') {
-                    checkDir = (robot.cell.dir + 3) % 4; // -90 deg
+                    checkDir = (robot.cell.dir + 3) % 4; // 90 deg counter-clockwise
                 } else if (condName === 'openSpaceToRight') {
-                    checkDir = (robot.cell.dir + 1) % 4; // +90 deg
+                    checkDir = (robot.cell.dir + 1) % 4; // 90 deg clockwise
                 }
                 const nr = robot.r + DIRS[checkDir].dr;
                 const nc = robot.c + DIRS[checkDir].dc;
@@ -877,7 +855,7 @@
                 const div = document.getElementById(`cell-${r}-${c}`);
                 if (!div) return;
                 div.classList.remove('bump-effect');
-                void div.offsetWidth; // trigger reflow
+                void div.offsetWidth; // force reflow to restart animation
                 div.classList.add('bump-effect');
                 setTimeout(() => div.classList.remove('bump-effect'), 280);
             }
@@ -941,12 +919,10 @@
                 updateValidationAndControls();
             }
 
-            // Advance the simulation by exactly one highlighted line / action
             function executeOneStep() {
                 if (goalReached || !currentAlgo) return;
 
-                const stats = getMapStats();
-                if (!stats.isValid) {
+                if (!getMapStats().isValid) {
                     pauseSimulation();
                     return;
                 }
@@ -1018,7 +994,6 @@
                 isRunning = true;
                 updateValidationAndControls();
 
-                // Execute first step immediately for snappy feedback, then continue on interval
                 executeOneStep();
                 if (isRunning && !goalReached) {
                     timerId = setInterval(executeOneStep, stepDelayMs);
@@ -1042,7 +1017,6 @@
                 goalBanner.classList.add('hidden');
                 resetExecPointer();
 
-                // Restore robot to its starting position and direction if a run had started
                 if (initialRobotState) {
                     const currentRobot = getRobotPos();
                     if (currentRobot) {
@@ -1094,14 +1068,13 @@
             speedSlider.addEventListener('input', (e) => {
                 stepDelayMs = Number(e.target.value);
                 speedLabel.textContent = `${stepDelayMs} ms / step`;
-                // If actively running, restart interval with the new speed
                 if (isRunning) {
                     stopTimer();
                     timerId = setInterval(executeOneStep, stepDelayMs);
                 }
             });
 
-            // Initialize app on load
+            // Initialize grid and generate an initial algorithm on page load
             initEmptyGrid();
             renderGrid();
             generateAlgorithm();
